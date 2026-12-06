@@ -71,6 +71,14 @@ export const content = {
     return { data: (data || []).map((r) => r.events).sort((a, b) => b.event_date.localeCompare(a.event_date)), error };
   },
 
+  // A sponsor's or venue's public page (public_partners, 0047): listed only
+  // when the partner opted in and Tangy approved the partnership.
+  getPartner: async (kind, slug) => {
+    if (!isSupabaseConfigured) return offline;
+    const { data, error } = await supabase.from('public_partners').select('*').eq('kind', kind).eq('slug', slug).maybeSingle();
+    return { data: data ? (await withResolvedMedia([data], ['avatar_url', 'cover_url']))[0] : data, error };
+  },
+
   // Media the artist chose to show and Tangy approved (public_artist_media,
   // 0046). Files stay in the private artist-media bucket; each gets a
   // one-hour signed URL, which the storage policy allows for exactly these.

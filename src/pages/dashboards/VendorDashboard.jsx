@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { PartnerProfileEditor } from '../../portal/PartnerProfileEditor';
 import { useNavigate, Link } from 'react-router-dom';
 import { useUserAuth } from '../../context/UserAuthContext';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
@@ -34,8 +35,6 @@ export const VendorDashboard = ({ overrideProfile, readOnly, demoData } = {}) =>
   const [loading, setLoading] = useState(true);
   const [applications, setApplications] = useState([]);
   const [profile, setProfile] = useState(null);
-  const [profileForm, setProfileForm] = useState({ business_name: '', category: '', gstin: '', phone: '', description: '' });
-  const [profileMsg, setProfileMsg] = useState('');
   // A failed load or a refused change is shown, never mistaken for "nothing here" / success.
   const [loadError, setLoadError] = useState('');
   const [actionError, setActionError] = useState('');
@@ -49,7 +48,6 @@ export const VendorDashboard = ({ overrideProfile, readOnly, demoData } = {}) =>
     if (demoData) {
       setApplications(demoData.applications || []);
       setProfile(demoData.profile || null);
-      if (demoData.profile) setProfileForm({ business_name: demoData.profile.business_name || '', category: demoData.profile.category || '', gstin: demoData.profile.gstin || '', phone: demoData.profile.phone || '', description: demoData.profile.description || '' });
       setAssignments(demoData.assignments || []);
       setLoading(false);
       return;
@@ -70,7 +68,6 @@ export const VendorDashboard = ({ overrideProfile, readOnly, demoData } = {}) =>
     setLoadError(loadFailed(appsError || profError || assignsError) || '');
     setApplications(apps || []);
     setProfile(prof || null);
-    if (prof) setProfileForm({ business_name: prof.business_name || '', category: prof.category || '', gstin: prof.gstin || '', phone: prof.phone || '', description: prof.description || '' });
     setAssignments(assigns || []);
     setLoading(false);
   }, [user, demoData]);
@@ -86,12 +83,6 @@ export const VendorDashboard = ({ overrideProfile, readOnly, demoData } = {}) =>
     load();
   };
 
-  const saveProfile = async (e) => {
-    e.preventDefault();
-    if (readOnly) return;
-    const r = await changeRows(supabase.from('vendor_profiles').update(profileForm).eq('id', user.id), 'profile save');
-    setProfileMsg(r.ok ? '✓ SAVED' : r.message);
-  };
 
   const upcoming = assignments.filter((a) => a.events?.event_date >= TODAY && a.status !== 'declined');
   const isApproved = applications.some((a) => a.status === 'approved');
@@ -185,30 +176,7 @@ export const VendorDashboard = ({ overrideProfile, readOnly, demoData } = {}) =>
         !isApproved ? (
           <Empty>YOUR VENDOR PROFILE UNLOCKS ONCE YOUR APPLICATION IS APPROVED.</Empty>
         ) : (
-          <form onSubmit={saveProfile} className="max-w-md bg-[#E7D5A4] text-[#11100C] border-2 border-[#11100C] p-6 shadow-[4px_4px_0px_#11100C] flex flex-col gap-4 text-xs">
-            <div>
-              <label className="block text-[10px] font-bold uppercase mb-1">Business name</label>
-              <input disabled={readOnly} value={profileForm.business_name} onChange={(e) => { setProfileForm({ ...profileForm, business_name: e.target.value }); setProfileMsg(''); }} className="w-full p-3 bg-[#F5E9C9] border-2 border-[#11100C] outline-none disabled:opacity-60" />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase mb-1">Category</label>
-              <input disabled={readOnly} value={profileForm.category} onChange={(e) => { setProfileForm({ ...profileForm, category: e.target.value }); setProfileMsg(''); }} className="w-full p-3 bg-[#F5E9C9] border-2 border-[#11100C] outline-none disabled:opacity-60" />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase mb-1">GSTIN</label>
-              <input disabled={readOnly} value={profileForm.gstin} onChange={(e) => { setProfileForm({ ...profileForm, gstin: e.target.value }); setProfileMsg(''); }} className="w-full p-3 bg-[#F5E9C9] border-2 border-[#11100C] outline-none disabled:opacity-60" />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase mb-1">Phone</label>
-              <input disabled={readOnly} value={profileForm.phone} onChange={(e) => { setProfileForm({ ...profileForm, phone: e.target.value }); setProfileMsg(''); }} className="w-full p-3 bg-[#F5E9C9] border-2 border-[#11100C] outline-none disabled:opacity-60" />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase mb-1">Description</label>
-              <textarea disabled={readOnly} rows={3} value={profileForm.description} onChange={(e) => { setProfileForm({ ...profileForm, description: e.target.value }); setProfileMsg(''); }} className="w-full p-3 bg-[#F5E9C9] border-2 border-[#11100C] outline-none resize-none disabled:opacity-60" />
-            </div>
-            {profileMsg && <div role="status" className={profileMsg.startsWith('✓') ? 'p-2 bg-[#10b981]/20 border border-[#10b981]/40 text-[#0f5132] text-[10px] font-bold' : 'p-2 bg-[#ef4444]/15 border border-[#ef4444]/50 text-[#7f1d1d] text-[10px] font-bold'}>{profileMsg}</div>}
-            {!readOnly && <button type="submit" className="py-3 bg-[#11100C] text-[#E7D5A4] hover:bg-[#B94717] font-bold uppercase tracking-widest border-2 border-[#11100C]">SAVE</button>}
-          </form>
+          <PartnerProfileEditor role="vendor" userId={user.id} readOnly={readOnly} onSaved={setProfile} />
         )
       )}
 
