@@ -73,7 +73,7 @@ export const bookingService = {
     if (!isSupabaseConfigured) throw new Error('Bookings are not available right now — please try again shortly.');
     const { data, error } = await supabase
       .from('bookings')
-      .select('*, events(name, event_date, event_time, venue, image_url), tickets(*)')
+      .select('*, events(id, slug, name, event_date, event_time, venue, image_url, status), tickets(*)')
       .eq('user_id', userId)
       .order('created_at', { ascending: false });
     if (error) {

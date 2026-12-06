@@ -168,6 +168,8 @@ export const UserAuthProvider = ({ children }) => {
         signUp,
         signIn,
         logout,
+        // After a successful profiles update, reflect it without a refetch.
+        patchUser: (fields) => setUser((u) => (u ? { ...u, ...fields } : u)),
         authError,
         profileError,
         isLoginModalOpen,

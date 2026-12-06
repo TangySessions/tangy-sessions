@@ -23,6 +23,42 @@ const PRIVATE = ['phone', 'set_duration_minutes', 'technical_rider', 'equipment'
 const METRICS = [['instagram_followers', 'Instagram followers'], ['spotify_monthly_listeners', 'Spotify monthly listeners'], ['youtube_subscribers', 'YouTube subscribers']];
 const PERFORMANCE_TYPES = [['', 'Not set'], ['dj', 'DJ set'], ['live', 'Live act'], ['band', 'Band'], ['hybrid', 'Hybrid / live-electronic'], ['vocalist', 'Vocalist'], ['other', 'Other']];
 const MAX_AVATAR = 5 * 1024 * 1024;
+const MAX_COVER = 8 * 1024 * 1024;
+const splitList = (v) => [...new Set((v || '').split(',').map((x) => x.trim()).filter(Boolean))];
+
+// A compact mirror of /artists/:slug built from the unsaved form, so artists
+// see what fans will see before they press Save.
+const PublicPreview = ({ pub, avatar, cover }) => {
+  const name = pub.stage_name?.trim() || pub.name?.trim() || 'Your name';
+  const genres = [...new Set([pub.genre, pub.subgenre, ...splitList(pub.genres)].filter(Boolean))];
+  const place = [pub.city, pub.country].filter(Boolean).join(', ');
+  const facts = [['Years active', pub.years_active], ['Based in', place], ['Languages', splitList(pub.languages).join(', ')]].filter(([, v]) => v !== '' && v != null);
+  const links = [['instagram', 'Instagram'], ['spotify', 'Spotify'], ['soundcloud', 'SoundCloud'], ['youtube', 'YouTube'], ['website', 'Website']].filter(([k]) => /^https:\/\//.test(pub[k] || ''));
+  const badLinks = ['instagram', 'spotify', 'soundcloud', 'youtube', 'website'].filter((k) => pub[k] && !/^https:\/\//.test(pub[k]));
+  return (
+    <div className="bg-[#181614] border border-[#C99A2E]/40 font-mono text-[#E7D5A4] overflow-hidden" data-profile-preview>
+      <div className="h-24 sm:h-32 bg-[#11100C] overflow-hidden">
+        {cover ? <img src={cover} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full bg-[repeating-linear-gradient(135deg,#1d1915_0_12px,#11100C_12px_24px)]" />}
+      </div>
+      <div className="px-4 pb-4">
+        <div className="flex items-end gap-3 -mt-10">
+          <div className="w-20 h-20 shrink-0 bg-[#11100C] border-2 border-[#C99A2E] overflow-hidden flex items-center justify-center">
+            {avatar ? <img src={avatar} alt="" className="w-full h-full object-cover" /> : <span className="text-3xl">{name[0]}</span>}
+          </div>
+          <div className="min-w-0 pb-1">
+            <div className="font-condensed text-2xl uppercase leading-none truncate">{name}</div>
+            <div className="text-[10px] text-[#C99A2E] uppercase tracking-widest mt-1 truncate">{[pub.performance_type, place].filter(Boolean).join(' · ') || 'Add your city'}</div>
+          </div>
+        </div>
+        {links.length > 0 && <div className="flex flex-wrap gap-1.5 mt-3">{links.map(([k, l]) => <span key={k} className="px-2 py-1 border border-[#C99A2E]/50 text-[10px]">{l} ↗</span>)}</div>}
+        <p className="text-[12px] leading-relaxed mt-3 mb-0 whitespace-pre-line">{pub.bio?.trim() || <span className="opacity-50">Your short bio appears here.</span>}</p>
+        {facts.length > 0 && <dl className="grid grid-cols-3 gap-2 mt-3 m-0">{facts.map(([k, v]) => <div key={k} className="border border-[#C99A2E]/30 p-2 min-w-0"><dt className="text-[9px] text-[#C99A2E] uppercase">{k}</dt><dd className="m-0 text-[11px] font-bold truncate">{v}</dd></div>)}</dl>}
+        {genres.length > 0 && <div className="flex flex-wrap gap-1.5 mt-3">{genres.map((g) => <span key={g} className="px-2 py-0.5 border border-[#C99A2E]/40 text-[9px] uppercase tracking-widest">{g}</span>)}</div>}
+        {badLinks.length > 0 && <p className="text-[11px] text-[#f5b544] mt-3 mb-0">Links must start with https:// to show publicly: {badLinks.join(', ')}.</p>}
+      </div>
+    </div>
+  );
+};
 
 const pick = (obj, keys) => Object.fromEntries(keys.map((k) => [k, obj?.[k] ?? '']));
 const nullify = (obj) => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, v === '' ? null : v]));
@@ -37,6 +73,10 @@ export const ProfilePage = () => {
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState('');
   const [avatarBusy, setAvatarBusy] = useState(false);
+  const [cover, setCover] = useState(null);
+  const [coverBusy, setCoverBusy] = useState(false);
+  const [showPreview, setShowPreview] = useState(true);
+  const coverRef = useRef(null);
   const [completionKey, setCompletionKey] = useState(0);
   const avatarRef = useRef(null);
 
@@ -44,13 +84,14 @@ export const ProfilePage = () => {
     if (!user?.id) return;
     try {
       const [{ data: row, error: e1 }, privateRow] = await Promise.all([
-        supabase.from('artists').select([...PUBLIC, ...LISTS, 'audience_metrics', 'slug'].join(',')).eq('id', user.id).single(),
+        supabase.from('artists').select([...PUBLIC, ...LISTS, 'audience_metrics', 'slug', 'cover_url'].join(',')).eq('id', user.id).single(),
         workspaceApi.privateProfile(user.id),
       ]);
       if (e1) throw e1;
       const p = { ...pick(row, PUBLIC), ...Object.fromEntries(LISTS.map((k) => [k, (row[k] || []).join(', ')])),
         ...Object.fromEntries(METRICS.map(([k]) => [k, row.audience_metrics?.[k] ?? ''])), metrics_updated: row.audience_metrics?.updated_at || null };
       setSlug(row.slug);
+      setCover(row.cover_url || null);
       const q = pick(privateRow, PRIVATE);
       setPub(p); setPriv(q); setInitial(JSON.stringify([p, q])); setError(null);
     } catch (err) { setError(err); }
@@ -103,6 +144,33 @@ export const ProfilePage = () => {
     setCompletionKey((k) => k + 1);
   };
 
+  const onCover = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { setStatus('Cover image must be an image.'); return; }
+    if (file.size > MAX_COVER) { setStatus('Cover image must be 8 MB or smaller.'); return; }
+    setCoverBusy(true); setStatus('');
+    try {
+      // Same public bucket and folder as the profile photo (artist-avatars, 0013).
+      const path = `${user.id}/cover-${Date.now()}-${safeFileName(file.name)}`;
+      const { error: upErr } = await supabase.storage.from('artist-avatars').upload(path, file, { upsert: true, contentType: file.type });
+      if (upErr) throw upErr;
+      const { data } = supabase.storage.from('artist-avatars').getPublicUrl(path);
+      await workspaceApi.savePublicProfile(user.id, { cover_url: data.publicUrl });
+      setCover(data.publicUrl);
+      setStatus('Cover image updated.');
+    } catch (err) { setStatus(err.message || 'Could not upload the cover image.'); }
+    finally { setCoverBusy(false); }
+  };
+
+  const removeCover = async () => {
+    setCoverBusy(true); setStatus('');
+    try { await workspaceApi.savePublicProfile(user.id, { cover_url: null }); setCover(null); setStatus('Cover image removed.'); }
+    catch (err) { setStatus(err.message || 'Could not remove the cover image.'); }
+    finally { setCoverBusy(false); }
+  };
+
   const P = (k) => ({ value: pub[k], onChange: (e) => setPub({ ...pub, [k]: e.target.value }) });
   const Q = (k) => ({ value: priv[k], onChange: (e) => setPriv({ ...priv, [k]: e.target.value }) });
 
@@ -120,13 +188,24 @@ export const ProfilePage = () => {
           <h1 className="font-poster text-3xl sm:text-4xl text-[#ecdcaf] m-0 leading-none truncate">{pub?.stage_name || user?.name || 'Your profile'}</h1>
           <p className="text-[13px] text-[#ecdcaf]/65 mt-1">{[pub?.genre, pub?.city].filter(Boolean).join(' · ') || 'Add your genre and city so Tangy can book you'}</p>
         </div>
-        {slug && <Button variant="ghost" icon="ExternalLink" to={`/artists/${slug}`}>Preview public profile</Button>}
+        {slug && <Button variant="ghost" icon="ExternalLink" to={`/artists/${slug}`}>Open public profile</Button>}
       </header>
 
       <ProfileCompletionCard key={completionKey} />
 
       {error ? <Panel><ErrorState error={error} onRetry={load} /></Panel> : !pub ? <Panel><Skeleton rows={6} /></Panel> : (
         <form onSubmit={save} className="flex flex-col gap-4">
+
+          <Panel title="Public preview" subtitle="What fans see on your Tangy page — updates as you type, before you save."
+            actions={<Button type="button" size="sm" variant="ghost" onClick={() => setShowPreview((v) => !v)} aria-expanded={showPreview}>{showPreview ? 'Hide' : 'Show'}</Button>}>
+            {showPreview && <PublicPreview pub={pub} avatar={user?.avatar} cover={cover} />}
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              <input ref={coverRef} type="file" className="hidden" accept="image/*" onChange={onCover} data-cover-input />
+              <Button type="button" size="sm" icon="Image" disabled={coverBusy} onClick={() => coverRef.current?.click()}>{coverBusy ? 'Uploading…' : cover ? 'Change cover image' : 'Add cover image'}</Button>
+              {cover && <Button type="button" size="sm" variant="ghost" disabled={coverBusy} onClick={removeCover}>Remove cover</Button>}
+              <span className="text-[12px] text-[#E7D5A4]/55">Wide image, at least 1600×500, up to 8 MB.</span>
+            </div>
+          </Panel>
 
           {(
             <Panel title="Identity" subtitle="Shown on your public Tangy profile.">
