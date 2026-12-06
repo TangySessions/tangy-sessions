@@ -125,6 +125,7 @@ import { TangyAssistantLauncher } from './components/ai/TangyAssistantLauncher';
 // Announcement character overlay (admin-authored, publicly triggered)
 import { AnnouncementCharacterOverlay } from './components/announcements/AnnouncementCharacterOverlay';
 import { useAnnouncementTrigger } from './hooks/useAnnouncementTrigger';
+import { usePageMeta } from './hooks/usePageMeta';
 
 // New dedicated subsection pages (reuse existing section components/content)
 const WhyTangyPage = lazy(() => import('./pages/subsections/WhyTangyPage').then((m) => ({ default: m.WhyTangyPage })));
@@ -175,6 +176,7 @@ import { Closing } from './components/sections/Closing';
 import { Footer } from './components/layout/Footer';
 
 function MainWorld() {
+  usePageMeta({});
   const navigate = useNavigate();
   const [isProgrammeOpen, setIsProgrammeOpen] = useState(false);
   const [showUiControls, setShowUiControls] = useState(false);

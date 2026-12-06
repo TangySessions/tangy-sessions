@@ -27,10 +27,10 @@ export const RETRO_ASSETS = {
     '/assets/rangoli/geo4.jpg',
   ],
   lotus: [
-    '/assets/lotus/lot1.png',
+    '/assets/lotus/lot1.webp',
     '/assets/lotus/lot2.jpg',
-    '/assets/lotus/lot3.png',
-    '/assets/lotus/lot4.png',
+    '/assets/lotus/lot3.webp',
+    '/assets/lotus/lot4.webp',
   ],
   posters: [
     '/assets/posters/pos1.jpg',
@@ -48,8 +48,8 @@ export const RETRO_ASSETS = {
     '/assets/cutout/cut4.jpg',
   ],
   illustrations: [
-    '/assets/illustrations/ill1.png',
-    '/assets/illustrations/ill2.png',
+    '/assets/illustrations/ill1.webp',
+    '/assets/illustrations/ill2.webp',
   ],
   textures: [
     '/assets/textures/ftex3.jpg',

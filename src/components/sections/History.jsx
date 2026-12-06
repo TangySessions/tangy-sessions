@@ -380,17 +380,17 @@ export const History = () => {
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
                     <div className="relative border border-[#E7D5A4]/30 p-2 bg-black">
                       <VintageFilmFrame color="#181614" holeColor="#181614" className="opacity-60" />
-                      <img src="/media/gallery/tangy8.jpg" className="w-full aspect-[4/3] object-cover filter grayscale" />
+                      <img src="/media/gallery/tangy8.jpg" alt="Black-and-white photograph from a past Tangy session" loading="lazy" decoding="async" className="w-full aspect-[4/3] object-cover filter grayscale" />
                       <span className="font-mono text-[10px] text-[#C99A2E] mt-1 block">FRAME 031</span>
                     </div>
                     <div className="relative border border-[#E7D5A4]/30 p-2 bg-black">
                       <VintageFilmFrame color="#181614" holeColor="#181614" className="opacity-60" />
-                      <img src="/media/gallery/tangy1.jpg" className="w-full aspect-[4/3] object-cover filter grayscale" />
+                      <img src="/media/gallery/tangy1.jpg" alt="Black-and-white photograph from a past Tangy session" loading="lazy" decoding="async" className="w-full aspect-[4/3] object-cover filter grayscale" />
                       <span className="font-mono text-[10px] text-[#C99A2E] mt-1 block">FRAME 032</span>
                     </div>
                     <div className="relative border border-[#E7D5A4]/30 p-2 bg-black hidden md:block">
                       <VintageFilmFrame color="#181614" holeColor="#181614" className="opacity-60" />
-                      <img src="/media/gallery/tangy3.jpg" className="w-full aspect-[4/3] object-cover filter grayscale" />
+                      <img src="/media/gallery/tangy3.jpg" alt="Black-and-white photograph from a past Tangy session" loading="lazy" decoding="async" className="w-full aspect-[4/3] object-cover filter grayscale" />
                       <span className="font-mono text-[10px] text-[#C99A2E] mt-1 block">FRAME 033</span>
                     </div>
                   </div>

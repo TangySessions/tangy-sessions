@@ -2,6 +2,8 @@ import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { deployTarget, assertBackendConfigured, reviewMode as reviewModeFor, demoAdmin as demoAdminFor } from './build-guards.js'
+import { seoPlugin } from './seo-plugin.js'
+import { execSync } from 'node:child_process'
 
 // DEVELOPMENT-ONLY: the admin console's dev role switcher (src/admin/dev/).
 // `__TANGY_DEV_TOOLS__` is true only for `vite` (serve). Every `vite build`
@@ -135,13 +137,24 @@ export default defineConfig(({ command, mode }) => {
   warn(review.warning)
   const demoAdmin = demo.enabled
   const reviewMode = review.enabled
+  // Release id for error reports: the commit being built. AWS Amplify sets
+  // AWS_COMMIT_ID, CodeBuild sets CODEBUILD_RESOLVED_SOURCE_VERSION; locally, git.
+  const release = env.VITE_APP_RELEASE || process.env.AWS_COMMIT_ID || process.env.CODEBUILD_RESOLVED_SOURCE_VERSION || (() => {
+    try { return execSync('git rev-parse --short=12 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() } catch { return 'unknown' }
+  })()
   return {
     envDir,
-    plugins: [react(), tailwindcss(), devMockSession(env)],
+    plugins: [react(), tailwindcss(), devMockSession(env), seoPlugin({ env, target })],
+    // Hashed bundles go to dist/_app/ (cached for a year, see deploy/), apart
+    // from public/assets/, whose file names don't change when their content does.
+    build: { assetsDir: '_app' },
     // TANGY_DEV_TOOLS=off serves a dev build without the switcher (used by e2e/).
     define: {
       __TANGY_DEV_TOOLS__: JSON.stringify(command === 'serve' && env.TANGY_DEV_TOOLS !== 'off'),
       __TANGY_REVIEW_MODE__: JSON.stringify(reviewMode),
+      // Error monitoring / analytics tag every event with these (src/monitoring/).
+      __TANGY_DEPLOY_TARGET__: JSON.stringify(command === 'serve' ? 'development' : target),
+      __TANGY_RELEASE__: JSON.stringify(String(release).slice(0, 40)),
       'import.meta.env.VITE_DEMO_ADMIN_ENABLED': JSON.stringify(demoAdmin ? 'true' : 'false'),
     },
   }

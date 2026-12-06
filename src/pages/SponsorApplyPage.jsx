@@ -10,8 +10,11 @@ import { useUserAuth } from '../context/UserAuthContext';
 import { RequireAuthToApply } from '../components/apply/RequireAuthToApply';
 import { ApplicationReceivedNotice } from '../components/apply/ApplicationReceivedNotice';
 import { LAUNCH_MODE } from '../config/launch';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { routeMeta } from '../config/seoRoutes';
 
 export const SponsorApplyPage = () => {
+  usePageMeta(routeMeta('/apply/sponsors', { launchMode: LAUNCH_MODE }));
   const navigate = useNavigate();
   const { user } = useUserAuth();
   const [form, setForm] = useState({ orgName: '', email: '', proposal: '' });

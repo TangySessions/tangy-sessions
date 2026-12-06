@@ -49,7 +49,7 @@ export const PastSessionPage = () => {
               <h1 className="display text-4xl sm:text-6xl uppercase leading-none m-0">{s.name}</h1>
               {s.image_url && (
                 <div className="mt-6 border-2 border-[#11100C] shadow-[4px_4px_0px_#11100C] aspect-[16/8] overflow-hidden bg-black">
-                  <MediaImg src={s.image_url} alt={`${s.name} at ${s.venue}`} className="w-full h-full object-cover" />
+                  <MediaImg src={s.image_url} alt={`${s.name} at ${s.venue}`} loading="eager" fetchPriority="high" className="w-full h-full object-cover" />
                 </div>
               )}
             </header>
