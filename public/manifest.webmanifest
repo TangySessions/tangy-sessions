@@ -1,0 +1,20 @@
+{
+  "name": "Tangy Sessions",
+  "short_name": "Tangy",
+  "description": "Live music in Hyderabad’s heritage spaces — sessions, artists, Tangy TV and the diary.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "en-IN",
+  "background_color": "#181614",
+  "theme_color": "#4A171D",
+  "categories": ["entertainment", "music", "events"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

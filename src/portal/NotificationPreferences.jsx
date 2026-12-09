@@ -26,6 +26,7 @@ export const PREF_KEYS_BY_ROLE = {
   artist: ['booking_requests', 'schedule_changes', 'event_updates', 'event_reminders', 'requirement_requests', 'requirement_reviews', 'messages', 'announcements', 'document_updates', 'payment_updates'],
   partner: ['schedule_changes', 'event_updates', 'event_reminders', 'requirement_requests', 'requirement_reviews', 'messages', 'announcements', 'document_updates', 'payment_updates'],
   volunteer: ['event_updates', 'event_reminders', 'announcements', 'tasks', 'access'],
+  patron: ['event_reminders', 'event_updates', 'announcements'],
   console: ['applications', 'messages', 'requirement_reviews', 'access', 'event_updates', 'tasks', 'payment_updates', 'booking_requests', 'document_updates'],
 };
 

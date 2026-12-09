@@ -6,6 +6,9 @@ import { ArchiveIndex } from '../components/archive/ArchiveIndex';
 import { archiveItems } from '../data/mockData';
 import { useGalleryPhotos } from '../hooks/useContent';
 import { RetroGrain, LotusStamp } from '../components/ui/RetroAssets';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { routeMeta } from '../config/seoRoutes';
+import { LAUNCH_MODE } from '../config/launch';
 
 
 const MUSEUM_MILESTONES = [
@@ -16,6 +19,7 @@ const MUSEUM_MILESTONES = [
 ];
 
 export const ArchivePage = () => {
+  usePageMeta(routeMeta('/archive', { launchMode: LAUNCH_MODE }));
   const gallery = useGalleryPhotos();
   const [search, setSearch] = useState('');
   const [lightboxSrc, setLightboxSrc] = useState(null);

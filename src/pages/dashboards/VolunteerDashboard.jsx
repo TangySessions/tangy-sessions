@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { PartnerProfileEditor } from '../../portal/PartnerProfileEditor';
 import { useNavigate, Link } from 'react-router-dom';
 import { useUserAuth } from '../../context/UserAuthContext';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
@@ -37,8 +38,6 @@ export const VolunteerDashboard = ({ overrideProfile, readOnly, demoData } = {})
   const setActiveTab = portal.setTab;
   const [loading, setLoading] = useState(true);
   const [applications, setApplications] = useState([]);
-  const [profileForm, setProfileForm] = useState({ availability: '', skills: '', emergency_contact: '' });
-  const [profileMsg, setProfileMsg] = useState('');
   // A failed load or a refused change is shown, never mistaken for "nothing here" / success.
   const [loadError, setLoadError] = useState('');
   const [actionError, setActionError] = useState('');
@@ -51,16 +50,14 @@ export const VolunteerDashboard = ({ overrideProfile, readOnly, demoData } = {})
 
     if (demoData) {
       setApplications(demoData.applications || []);
-      if (demoData.profile) setProfileForm({ availability: demoData.profile.availability || '', skills: demoData.profile.skills || '', emergency_contact: demoData.profile.emergency_contact || '' });
       setAssignments(demoData.assignments || []);
       setLoading(false);
       return;
     }
     if (!isSupabaseConfigured) { setLoading(false); return; }
 
-    const [{ data: apps, error: appsError }, { data: prof, error: profError }, { data: assigns, error: assignsError }] = await Promise.all([
+    const [{ data: apps, error: appsError }, { data: assigns, error: assignsError }] = await Promise.all([
       supabase.from('crew_applications').select('*').eq('user_id', user.id).eq('category', 'volunteer').order('created_at', { ascending: false }),
-      supabase.from('volunteer_profiles').select('*').eq('id', user.id).maybeSingle(),
       supabase
         .from('event_assignments')
         .select('*, events(name, event_date, event_time, venue)')
@@ -69,9 +66,8 @@ export const VolunteerDashboard = ({ overrideProfile, readOnly, demoData } = {})
         .order('created_at', { ascending: false }),
     ]);
 
-    setLoadError(loadFailed(appsError || profError || assignsError) || '');
+    setLoadError(loadFailed(appsError || assignsError) || '');
     setApplications(apps || []);
-    if (prof) setProfileForm({ availability: prof.availability || '', skills: prof.skills || '', emergency_contact: prof.emergency_contact || '' });
     setAssignments(assigns || []);
     setLoading(false);
   }, [user, demoData]);
@@ -87,12 +83,6 @@ export const VolunteerDashboard = ({ overrideProfile, readOnly, demoData } = {})
     load();
   };
 
-  const saveProfile = async (e) => {
-    e.preventDefault();
-    if (readOnly) return;
-    const r = await changeRows(supabase.from('volunteer_profiles').update(profileForm).eq('id', user.id), 'profile save');
-    setProfileMsg(r.ok ? '✓ SAVED' : r.message);
-  };
 
   const upcomingShifts = assignments.filter((a) => a.events?.event_date >= TODAY && a.status !== 'declined');
   const history = assignments.filter((a) => a.status === 'completed' || (a.events?.event_date < TODAY && a.status === 'confirmed'));
@@ -201,22 +191,7 @@ export const VolunteerDashboard = ({ overrideProfile, readOnly, demoData } = {})
         !isApproved ? (
           <Empty>YOUR VOLUNTEER PROFILE UNLOCKS ONCE YOUR APPLICATION IS APPROVED.</Empty>
         ) : (
-          <form onSubmit={saveProfile} className="max-w-md bg-[#E7D5A4] text-[#11100C] border-2 border-[#11100C] p-6 shadow-[4px_4px_0px_#11100C] flex flex-col gap-4 text-xs">
-            <div>
-              <label className="block text-[10px] font-bold uppercase mb-1">Availability</label>
-              <input disabled={readOnly} value={profileForm.availability} onChange={(e) => { setProfileForm({ ...profileForm, availability: e.target.value }); setProfileMsg(''); }} className="w-full p-3 bg-[#F5E9C9] border-2 border-[#11100C] outline-none disabled:opacity-60" />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase mb-1">Skills / interests</label>
-              <input disabled={readOnly} value={profileForm.skills} onChange={(e) => { setProfileForm({ ...profileForm, skills: e.target.value }); setProfileMsg(''); }} className="w-full p-3 bg-[#F5E9C9] border-2 border-[#11100C] outline-none disabled:opacity-60" />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase mb-1">Emergency contact</label>
-              <input disabled={readOnly} value={profileForm.emergency_contact} onChange={(e) => { setProfileForm({ ...profileForm, emergency_contact: e.target.value }); setProfileMsg(''); }} className="w-full p-3 bg-[#F5E9C9] border-2 border-[#11100C] outline-none disabled:opacity-60" />
-            </div>
-            {profileMsg && <div role="status" className={profileMsg.startsWith('✓') ? 'p-2 bg-[#10b981]/20 border border-[#10b981]/40 text-[#0f5132] text-[10px] font-bold' : 'p-2 bg-[#ef4444]/15 border border-[#ef4444]/50 text-[#7f1d1d] text-[10px] font-bold'}>{profileMsg}</div>}
-            {!readOnly && <button type="submit" className="py-3 bg-[#11100C] text-[#E7D5A4] hover:bg-[#B94717] font-bold uppercase tracking-widest border-2 border-[#11100C]">SAVE</button>}
-          </form>
+          <PartnerProfileEditor role="volunteer" userId={user.id} readOnly={readOnly} />
         )
       )}
 

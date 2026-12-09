@@ -4,8 +4,12 @@ import { Navbar } from '../components/layout/Navbar';
 import { Footer } from '../components/layout/Footer';
 import { SectionNav } from '../components/layout/SectionNav';
 import { CrewApplicationForm } from '../components/crew/CrewApplicationForm';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { routeMeta } from '../config/seoRoutes';
+import { LAUNCH_MODE } from '../config/launch';
 
 export const CrewPage = () => {
+  usePageMeta(routeMeta('/crew', { launchMode: LAUNCH_MODE }));
   const navigate = useNavigate();
 
   const volunteerRoles = [

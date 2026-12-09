@@ -3,6 +3,8 @@ import { Navbar } from '../components/layout/Navbar';
 import { Footer } from '../components/layout/Footer';
 import { LAUNCH_MODE } from '../config/launch';
 import { ComingSoonPanel } from '../components/launch/ComingSoon';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { routeMeta } from '../config/seoRoutes';
 
 const MEMBERSHIP_TIERS = [
   {
@@ -53,6 +55,7 @@ const MEMBERSHIP_TIERS = [
 ];
 
 export const InnerCirclePage = () => {
+  usePageMeta(routeMeta('/inner-circle', { launchMode: LAUNCH_MODE }));
   const [submitted, setSubmitted] = useState(false);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');

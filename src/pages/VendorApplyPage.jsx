@@ -10,8 +10,11 @@ import { useUserAuth } from '../context/UserAuthContext';
 import { RequireAuthToApply } from '../components/apply/RequireAuthToApply';
 import { ApplicationReceivedNotice } from '../components/apply/ApplicationReceivedNotice';
 import { LAUNCH_MODE } from '../config/launch';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { routeMeta } from '../config/seoRoutes';
 
 export const VendorApplyPage = () => {
+  usePageMeta(routeMeta('/apply/vendors', { launchMode: LAUNCH_MODE }));
   const navigate = useNavigate();
   const { user } = useUserAuth();
   const [form, setForm] = useState({ businessName: '', email: '', phone: '', category: '', details: '' });

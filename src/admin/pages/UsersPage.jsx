@@ -7,6 +7,7 @@ import { useServerTable, useDebounced, useAsync } from '../hooks';
 import { ROLE_LABELS, P } from '../rbac';
 import { auditLabel, auditSummary } from '../auditLabels';
 import { CustomNotificationForm } from '../components/CustomNotification';
+import { PersonOverview } from '../components/PersonOverview';
 import {
   Page, Panel, Toolbar, SearchInput, FilterSelect, DataTable, Pagination, Badge, Button, Drawer, KeyValue, ConfirmDialog, Modal, Field, Input, Select, fmt, useToast, Skeleton, ErrorState, EmptyState,
 } from '../ui';
@@ -35,6 +36,7 @@ const UserDrawer = ({ profile, onClose, onChanged, inline = false }) => {
           !profile.is_active && ['Deactivated', fmt.dateTime(profile.deactivated_at)],
         ]} />
       </Panel>
+      <PersonOverview profile={profile} />
       <Panel title="Role">
         {self ? <p className="text-[13px] text-[#E7D5A4]/55">You can't change your own role or deactivate your own account.</p> : (
           <div className="flex flex-col sm:flex-row gap-2 sm:items-end">

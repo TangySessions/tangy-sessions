@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { PartnerProfileEditor } from '../../portal/PartnerProfileEditor';
 import { useNavigate, Link } from 'react-router-dom';
 import { useUserAuth } from '../../context/UserAuthContext';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
@@ -32,8 +33,6 @@ export const SponsorDashboard = ({ overrideProfile, readOnly, demoData } = {}) =
   const [loading, setLoading] = useState(true);
   const [applications, setApplications] = useState([]);
   const [profile, setProfile] = useState(null);
-  const [profileForm, setProfileForm] = useState({ organization_name: '', sponsorship_tier: '', website: '', contact_designation: '' });
-  const [profileMsg, setProfileMsg] = useState('');
   const [deliverables, setDeliverables] = useState([]);
   const [agentSent, setAgentSent] = useState(null);
 
@@ -44,7 +43,6 @@ export const SponsorDashboard = ({ overrideProfile, readOnly, demoData } = {}) =
     if (demoData) {
       setApplications(demoData.applications || []);
       setProfile(demoData.profile || null);
-      if (demoData.profile) setProfileForm({ organization_name: demoData.profile.organization_name || '', sponsorship_tier: demoData.profile.sponsorship_tier || '', website: demoData.profile.website || '', contact_designation: demoData.profile.contact_designation || '' });
       setDeliverables(demoData.deliverables || []);
       setLoading(false);
       return;
@@ -59,7 +57,6 @@ export const SponsorDashboard = ({ overrideProfile, readOnly, demoData } = {}) =
 
     setApplications(apps || []);
     setProfile(prof || null);
-    if (prof) setProfileForm({ organization_name: prof.organization_name || '', sponsorship_tier: prof.sponsorship_tier || '', website: prof.website || '', contact_designation: prof.contact_designation || '' });
     setDeliverables(delivs || []);
     setLoading(false);
   }, [user, demoData]);
@@ -68,12 +65,6 @@ export const SponsorDashboard = ({ overrideProfile, readOnly, demoData } = {}) =
 
   const handleLogout = async () => { await logout(); navigate('/'); };
 
-  const saveProfile = async (e) => {
-    e.preventDefault();
-    if (readOnly) return;
-    const { error } = await supabase.from('sponsor_profiles').update(profileForm).eq('id', user.id);
-    setProfileMsg(error ? 'Could not save.' : '✓ SAVED');
-  };
 
   const pendingDeliverables = deliverables.filter((d) => d.status !== 'delivered');
   const isApproved = applications.some((a) => a.status === 'approved');
@@ -155,26 +146,7 @@ export const SponsorDashboard = ({ overrideProfile, readOnly, demoData } = {}) =
         !isApproved ? (
           <Empty>YOUR SPONSOR PROFILE UNLOCKS ONCE YOUR APPLICATION IS APPROVED.</Empty>
         ) : (
-          <form onSubmit={saveProfile} className="max-w-md bg-[#E7D5A4] text-[#11100C] border-2 border-[#11100C] p-6 shadow-[4px_4px_0px_#11100C] flex flex-col gap-4 text-xs">
-            <div>
-              <label className="block text-[10px] font-bold uppercase mb-1">Organization</label>
-              <input disabled={readOnly} value={profileForm.organization_name} onChange={(e) => { setProfileForm({ ...profileForm, organization_name: e.target.value }); setProfileMsg(''); }} className="w-full p-3 bg-[#F5E9C9] border-2 border-[#11100C] outline-none disabled:opacity-60" />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase mb-1">Sponsorship tier</label>
-              <input disabled={readOnly} value={profileForm.sponsorship_tier} onChange={(e) => { setProfileForm({ ...profileForm, sponsorship_tier: e.target.value }); setProfileMsg(''); }} className="w-full p-3 bg-[#F5E9C9] border-2 border-[#11100C] outline-none disabled:opacity-60" />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase mb-1">Website</label>
-              <input disabled={readOnly} value={profileForm.website} onChange={(e) => { setProfileForm({ ...profileForm, website: e.target.value }); setProfileMsg(''); }} className="w-full p-3 bg-[#F5E9C9] border-2 border-[#11100C] outline-none disabled:opacity-60" />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase mb-1">Contact designation</label>
-              <input disabled={readOnly} value={profileForm.contact_designation} onChange={(e) => { setProfileForm({ ...profileForm, contact_designation: e.target.value }); setProfileMsg(''); }} className="w-full p-3 bg-[#F5E9C9] border-2 border-[#11100C] outline-none disabled:opacity-60" />
-            </div>
-            {profileMsg && <div className="p-2 bg-[#10b981]/20 border border-[#10b981]/40 text-[#0f5132] text-[10px] font-bold">{profileMsg}</div>}
-            {!readOnly && <button type="submit" className="py-3 bg-[#11100C] text-[#E7D5A4] hover:bg-[#B94717] font-bold uppercase tracking-widest border-2 border-[#11100C]">SAVE</button>}
-          </form>
+          <PartnerProfileEditor role="sponsor" userId={user.id} readOnly={readOnly} onSaved={setProfile} />
         )
       )}
 

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { PartnerProfileEditor } from '../../portal/PartnerProfileEditor';
 import { useNavigate, Link } from 'react-router-dom';
 import { useUserAuth } from '../../context/UserAuthContext';
 import { supabase, isSupabaseConfigured } from '../../lib/supabaseClient';
@@ -33,8 +34,6 @@ export const VenueDashboard = ({ overrideProfile, readOnly, demoData } = {}) => 
   const [loading, setLoading] = useState(true);
   const [applications, setApplications] = useState([]);
   const [profile, setProfile] = useState(null);
-  const [profileForm, setProfileForm] = useState({ property_name: '', location: '', capacity: '', description: '' });
-  const [profileMsg, setProfileMsg] = useState('');
   const [hostedEvents, setHostedEvents] = useState([]);
   const [agentSent, setAgentSent] = useState(null);
 
@@ -45,7 +44,6 @@ export const VenueDashboard = ({ overrideProfile, readOnly, demoData } = {}) => 
     if (demoData) {
       setApplications(demoData.applications || []);
       setProfile(demoData.profile || null);
-      if (demoData.profile) setProfileForm({ property_name: demoData.profile.property_name || '', location: demoData.profile.location || '', capacity: demoData.profile.capacity ?? '', description: demoData.profile.description || '' });
       setHostedEvents(demoData.hostedEvents || []);
       setLoading(false);
       return;
@@ -60,7 +58,6 @@ export const VenueDashboard = ({ overrideProfile, readOnly, demoData } = {}) => 
 
     setApplications(apps || []);
     setProfile(prof || null);
-    if (prof) setProfileForm({ property_name: prof.property_name || '', location: prof.location || '', capacity: prof.capacity ?? '', description: prof.description || '' });
     setHostedEvents(events || []);
     setLoading(false);
   }, [user, demoData]);
@@ -69,12 +66,6 @@ export const VenueDashboard = ({ overrideProfile, readOnly, demoData } = {}) => 
 
   const handleLogout = async () => { await logout(); navigate('/'); };
 
-  const saveProfile = async (e) => {
-    e.preventDefault();
-    if (readOnly) return;
-    const { error } = await supabase.from('venue_profiles').update({ ...profileForm, capacity: profileForm.capacity ? parseInt(profileForm.capacity, 10) : null }).eq('id', user.id);
-    setProfileMsg(error ? 'Could not save.' : '✓ SAVED');
-  };
 
   const upcoming = hostedEvents.filter((e) => e.event_date >= TODAY);
   const past = hostedEvents.filter((e) => e.event_date < TODAY);
@@ -170,26 +161,7 @@ export const VenueDashboard = ({ overrideProfile, readOnly, demoData } = {}) => 
         !isApproved ? (
           <Empty>YOUR VENUE PROFILE UNLOCKS ONCE YOUR APPLICATION IS APPROVED.</Empty>
         ) : (
-          <form onSubmit={saveProfile} className="max-w-md bg-[#E7D5A4] text-[#11100C] border-2 border-[#11100C] p-6 shadow-[4px_4px_0px_#11100C] flex flex-col gap-4 text-xs">
-            <div>
-              <label className="block text-[10px] font-bold uppercase mb-1">Property name</label>
-              <input disabled={readOnly} value={profileForm.property_name} onChange={(e) => { setProfileForm({ ...profileForm, property_name: e.target.value }); setProfileMsg(''); }} className="w-full p-3 bg-[#F5E9C9] border-2 border-[#11100C] outline-none disabled:opacity-60" />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase mb-1">Location</label>
-              <input disabled={readOnly} value={profileForm.location} onChange={(e) => { setProfileForm({ ...profileForm, location: e.target.value }); setProfileMsg(''); }} className="w-full p-3 bg-[#F5E9C9] border-2 border-[#11100C] outline-none disabled:opacity-60" />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase mb-1">Capacity</label>
-              <input disabled={readOnly} type="number" min="0" value={profileForm.capacity} onChange={(e) => { setProfileForm({ ...profileForm, capacity: e.target.value }); setProfileMsg(''); }} className="w-full p-3 bg-[#F5E9C9] border-2 border-[#11100C] outline-none disabled:opacity-60" />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold uppercase mb-1">Description</label>
-              <textarea disabled={readOnly} rows={3} value={profileForm.description} onChange={(e) => { setProfileForm({ ...profileForm, description: e.target.value }); setProfileMsg(''); }} className="w-full p-3 bg-[#F5E9C9] border-2 border-[#11100C] outline-none resize-none disabled:opacity-60" />
-            </div>
-            {profileMsg && <div className="p-2 bg-[#10b981]/20 border border-[#10b981]/40 text-[#0f5132] text-[10px] font-bold">{profileMsg}</div>}
-            {!readOnly && <button type="submit" className="py-3 bg-[#11100C] text-[#E7D5A4] hover:bg-[#B94717] font-bold uppercase tracking-widest border-2 border-[#11100C]">SAVE</button>}
-          </form>
+          <PartnerProfileEditor role="venue" userId={user.id} readOnly={readOnly} onSaved={setProfile} />
         )
       )}
 

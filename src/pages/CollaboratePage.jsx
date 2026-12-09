@@ -3,6 +3,9 @@ import { Navbar } from '../components/layout/Navbar';
 import { Footer } from '../components/layout/Footer';
 import { useAudio } from '../audio/AudioContext';
 import { SectionNav } from '../components/layout/SectionNav';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { routeMeta } from '../config/seoRoutes';
+import { LAUNCH_MODE } from '../config/launch';
 
 const COLLABORATION_TRACKS = [
   {
@@ -44,6 +47,7 @@ const COLLABORATION_TRACKS = [
 ];
 
 export const CollaboratePage = () => {
+  usePageMeta(routeMeta('/collaborate', { launchMode: LAUNCH_MODE }));
   const navigate = useNavigate();
   const { playSFX } = useAudio();
 

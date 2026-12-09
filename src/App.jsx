@@ -49,6 +49,8 @@ const TvVideoPage = lazy(() => import('./pages/content/TvPage').then((m) => ({ d
 const GalleryPage = lazy(() => import('./pages/content/GalleryPage').then((m) => ({ default: m.GalleryPage })));
 const GalleryAlbumPage = lazy(() => import('./pages/content/GalleryPage').then((m) => ({ default: m.GalleryAlbumPage })));
 const ArtistPage = lazy(() => import('./pages/content/ArtistPage').then((m) => ({ default: m.ArtistPage })));
+const PartnerPage = lazy(() => import('./pages/content/PartnerPage').then((m) => ({ default: m.PartnerPage })));
+const PartnersPage = lazy(() => import('./pages/content/PartnersPage').then((m) => ({ default: m.PartnersPage })));
 const FaqPage = lazy(() => import('./pages/content/FaqPage').then((m) => ({ default: m.FaqPage })));
 const ArtistsIndexPage = lazy(() => import('./pages/content/ArtistsIndexPage').then((m) => ({ default: m.ArtistsIndexPage })));
 const TermsPage = lazy(() => import('./pages/content/LegalPage').then((m) => ({ default: m.TermsPage })));
@@ -125,6 +127,7 @@ import { TangyAssistantLauncher } from './components/ai/TangyAssistantLauncher';
 // Announcement character overlay (admin-authored, publicly triggered)
 import { AnnouncementCharacterOverlay } from './components/announcements/AnnouncementCharacterOverlay';
 import { useAnnouncementTrigger } from './hooks/useAnnouncementTrigger';
+import { usePageMeta } from './hooks/usePageMeta';
 
 // New dedicated subsection pages (reuse existing section components/content)
 const WhyTangyPage = lazy(() => import('./pages/subsections/WhyTangyPage').then((m) => ({ default: m.WhyTangyPage })));
@@ -175,6 +178,7 @@ import { Closing } from './components/sections/Closing';
 import { Footer } from './components/layout/Footer';
 
 function MainWorld() {
+  usePageMeta({});
   const navigate = useNavigate();
   const [isProgrammeOpen, setIsProgrammeOpen] = useState(false);
   const [showUiControls, setShowUiControls] = useState(false);
@@ -408,6 +412,8 @@ export default function App() {
                 <Route path="/gallery/archive" element={<GalleryArchivePage />} />
                 <Route path="/gallery/:album" element={<GalleryAlbumPage />} />
                 <Route path="/artists/:slug" element={<ArtistPage />} />
+                <Route path="/partners" element={<PartnersPage />} />
+                <Route path="/partners/:kind/:slug" element={<PartnerPage />} />
                 <Route path="/faq" element={<FaqPage />} />
                 <Route path="/artists" element={<ArtistsIndexPage />} />
                 <Route path="/terms" element={<TermsPage />} />

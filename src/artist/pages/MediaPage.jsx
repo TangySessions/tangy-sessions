@@ -90,6 +90,17 @@ export const MediaPage = () => {
     finally { setBusy(null); }
   };
 
+  // Only approved media can be shown; the database view also requires it (0046).
+  const toggleProfile = async (m) => {
+    setBusy(m.id); setMsg('');
+    try {
+      await workspaceApi.updateMedia(m.id, { show_on_profile: !m.show_on_profile });
+      setMsg(m.show_on_profile ? 'Hidden from your public profile.' : 'Now shown on your public profile.');
+      load();
+    } catch (err) { setMsg(err.message); }
+    finally { setBusy(null); }
+  };
+
   const remove = async (m) => {
     setBusy(m.id); setMsg('');
     try {
@@ -151,6 +162,12 @@ export const MediaPage = () => {
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Badge tone={tone}>{label}</Badge>
+                    {m.status === 'approved' && (
+                      <label className="inline-flex items-center gap-2 min-h-[32px] text-[12px] text-[#E7D5A4]/85 cursor-pointer" data-show-on-profile>
+                        <input type="checkbox" checked={!!m.show_on_profile} disabled={busy === m.id} onChange={() => toggleProfile(m)} className="accent-[#C99A2E] w-4 h-4" />
+                        On public profile
+                      </label>
+                    )}
                     {['uploaded', 'rejected'].includes(m.status) && <Button size="sm" disabled={busy === m.id} onClick={() => setStatus(m, 'under_review', 'Sent to Tangy for review.')}>Submit for review</Button>}
                     {m.status === 'archived'
                       ? <Button size="sm" variant="ghost" disabled={busy === m.id} onClick={() => setStatus(m, 'uploaded', 'Restored.')}>Restore</Button>

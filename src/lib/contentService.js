@@ -55,9 +55,12 @@ export const content = {
   },
 
   // Artists ------------------------------------------------------------------
-  getArtist: (slug) => (isSupabaseConfigured
-    ? supabase.from('public_artists').select('*').eq('slug', slug).maybeSingle()
-    : Promise.resolve(offline)),
+  getArtist: async (slug) => {
+    if (!isSupabaseConfigured) return offline;
+    const { data, error } = await supabase.from('public_artists').select('*').eq('slug', slug).maybeSingle();
+    // Uploaded images are stored as private /storage/... references; sign them.
+    return { data: data ? (await withResolvedMedia([data], ['avatar_url', 'cover_url']))[0] : data, error };
+  },
   listArtists: (limit = 50) => (isSupabaseConfigured
     ? supabase.from('public_artists').select('id, slug, name, stage_name, genre, city, avatar_url, bio').order('applied_at', { ascending: false }).limit(limit)
     : Promise.resolve(offline)),
@@ -66,6 +69,50 @@ export const content = {
     const { data, error } = await supabase.from('event_artists')
       .select('events!inner(id, slug, name, event_date, venue, status)').eq('artist_id', artistId);
     return { data: (data || []).map((r) => r.events).sort((a, b) => b.event_date.localeCompare(a.event_date)), error };
+  },
+
+  listPartners: async () => {
+    if (!isSupabaseConfigured) return offline;
+    const { data, error } = await supabase.from('public_partners').select('kind, slug, name, tagline, city, capacity, avatar_url').order('name').limit(200);
+    return { data: data ? await withResolvedMedia(data, ['avatar_url']) : data, error };
+  },
+  // A sponsor's or venue's public page (public_partners, 0047): listed only
+  // when the partner opted in and Tangy approved the partnership.
+  getPartner: async (kind, slug) => {
+    if (!isSupabaseConfigured) return offline;
+    const { data, error } = await supabase.from('public_partners').select('*').eq('kind', kind).eq('slug', slug).maybeSingle();
+    return { data: data ? (await withResolvedMedia([data], ['avatar_url', 'cover_url']))[0] : data, error };
+  },
+
+  // Media the artist chose to show and Tangy approved (public_artist_media,
+  // 0046). Files stay in the private artist-media bucket; each gets a
+  // one-hour signed URL, which the storage policy allows for exactly these.
+  artistMedia: async (artistId) => {
+    if (!isSupabaseConfigured) return offline;
+    const { data, error } = await supabase.from('public_artist_media')
+      .select('id, title, description, media_type, mime_type, kind, taken_on, storage_path, profile_order, created_at')
+      .eq('artist_id', artistId)
+      .order('profile_order', { ascending: true, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .limit(24);
+    if (error || !data?.length) return { data: data || [], error };
+    const { data: signed } = await supabase.storage.from('artist-media').createSignedUrls(data.map((m) => m.storage_path), 3600);
+    const urls = Object.fromEntries((signed || []).filter((x) => x.signedUrl).map((x) => [x.path, x.signedUrl]));
+    return { data: data.map((m) => ({ ...m, url: urls[m.storage_path] || null })).filter((m) => m.url), error: null };
+  },
+
+  // Approved artists who performed at any of these events (patron profile).
+  artistsForEvents: async (eventIds) => {
+    if (!isSupabaseConfigured || !eventIds?.length) return { data: [], error: null };
+    const { data: links, error } = await supabase.from('event_artists').select('artist_id, event_id').in('event_id', eventIds);
+    if (error) return { data: [], error };
+    const counts = {};
+    for (const l of links || []) counts[l.artist_id] = (counts[l.artist_id] || 0) + 1;
+    const ids = Object.keys(counts);
+    if (!ids.length) return { data: [], error: null };
+    const { data, error: e2 } = await supabase.from('public_artists').select('id, slug, name, genre, avatar_url').in('id', ids);
+    const rows = await withResolvedMedia(data || [], ['avatar_url']);
+    return { data: rows.map((a) => ({ ...a, times: counts[a.id] })).sort((a, b) => b.times - a.times || a.name.localeCompare(b.name)), error: e2 };
   },
 
   // Admin writes (RLS + content_guard_publish enforce permissions) ---------------

@@ -316,11 +316,24 @@ export const AsyncBlock = ({ loading, error, empty, emptyProps, onRetry, childre
 // ---------------------------------------------------------------------------
 
 // Real <table> from md up, stacked cards below — same columns config.
-export const DataTable = ({ columns, rows, rowKey = 'id', onRowClick, loading, error, onRetry, empty, dense = false }) => {
+// selection (optional): { isSelected(row), toggle(row), selectable?(row), allSelected, toggleAll(), label(row) }
+// adds a checkbox per row; clicking it never triggers onRowClick.
+const SelectBox = ({ checked, onChange, label, disabled }) => (
+  <input type="checkbox" checked={checked} disabled={disabled} aria-label={label} onChange={onChange}
+    onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} className="w-4 h-4 accent-[#C99A2E] cursor-pointer disabled:opacity-30" />
+);
+
+export const DataTable = ({ columns, rows, rowKey = 'id', onRowClick, loading, error, onRetry, empty, dense = false, selection }) => {
   if (loading && rows.length === 0) return <Skeleton rows={6} />;
   if (error) return <ErrorState error={error} onRetry={onRetry} />;
   if (rows.length === 0) return <EmptyState {...(empty || {})} />;
-  const visible = columns.filter((c) => !c.hidden);
+  const canSelect = (row) => !selection?.selectable || selection.selectable(row);
+  const selCol = selection && {
+    key: '__select', width: 'w-10', mobileHidden: true,
+    header: <SelectBox checked={!!selection.allSelected} onChange={selection.toggleAll} label="Select all on this page" disabled={!rows.some(canSelect)} />,
+    render: (row) => <SelectBox checked={selection.isSelected(row)} onChange={() => selection.toggle(row)} label={`Select ${selection.label ? selection.label(row) : 'row'}`} disabled={!canSelect(row)} />,
+  };
+  const visible = [...(selCol ? [selCol] : []), ...columns.filter((c) => !c.hidden)];
   return (
     <div className={cx('relative', loading && 'opacity-60 transition-opacity')}>
       <div className="hidden md:block overflow-x-auto">
@@ -360,6 +373,7 @@ export const DataTable = ({ columns, rows, rowKey = 'id', onRowClick, loading, e
             onClick={onRowClick ? () => onRowClick(row) : undefined}
             className={cx('px-4 py-3 flex flex-col gap-1.5', onRowClick && 'active:bg-[#C99A2E]/10')}
           >
+            {selCol && <label className="flex items-center gap-2 text-[12px] text-[#E7D5A4]/70 min-h-[32px]" onClick={(e) => e.stopPropagation()}>{selCol.render(row)} Select</label>}
             {visible.filter((c) => !c.mobileHidden).map((c, i) => (
               <div key={c.key} className={cx('flex justify-between gap-3 text-[13px]', i === 0 && 'font-medium')}>
                 {i > 0 && <span className="font-mono text-[10px] uppercase tracking-wider text-[#E7D5A4]/60 shrink-0 pt-0.5">{c.header}</span>}

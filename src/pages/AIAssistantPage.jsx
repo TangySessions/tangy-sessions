@@ -1,8 +1,12 @@
 import { Navbar } from '../components/layout/Navbar';
 import { Footer } from '../components/layout/Footer';
 import { TangyAssistant } from '../components/ai/TangyAssistant';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { routeMeta } from '../config/seoRoutes';
+import { LAUNCH_MODE } from '../config/launch';
 
 export const AIAssistantPage = () => {
+  usePageMeta(routeMeta('/ai', { launchMode: LAUNCH_MODE }));
   return (
     <div className="min-h-screen bg-[#181614] text-[#E7D5A4] font-mono selection:bg-[#211915] selection:text-[#E7D5A4] overflow-x-hidden printNoise">
       <Navbar />

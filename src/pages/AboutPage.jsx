@@ -5,8 +5,12 @@ import { Manifesto } from '../components/sections/Manifesto';
 import { History } from '../components/sections/History';
 import { Founders } from '../components/sections/Founders';
 import { Spaces } from '../components/sections/Spaces';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { routeMeta } from '../config/seoRoutes';
+import { LAUNCH_MODE } from '../config/launch';
 
 export const AboutPage = () => {
+  usePageMeta(routeMeta('/about', { launchMode: LAUNCH_MODE }));
   return (
     <div className="min-h-screen bg-[#181614] text-[#E7D5A4] font-mono selection:bg-[#211915] selection:text-[#E7D5A4] overflow-x-hidden printNoise">
       <Navbar />

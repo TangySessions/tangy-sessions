@@ -49,8 +49,8 @@ const build = (vars) => {
   const out = mkdtempSync(join(tmpdir(), 'tangy-build-'));
   const r = spawnSync('npx', ['vite', 'build', '--outDir', out, '--emptyOutDir', '--logLevel', 'warn'], { env: { ...clean, TANGY_ENV_DIR: emptyEnvDir, ...vars }, encoding: 'utf8', timeout: 240000 });
   let js = '';
-  if (r.status === 0) for (const f of readdirSync(join(out, 'assets'))) if (f.endsWith('.js')) js += readFileSync(join(out, 'assets', f), 'utf8');
-  const files = r.status === 0 ? readdirSync(join(out, 'assets')).join(' ') : '';
+  if (r.status === 0) for (const f of readdirSync(join(out, '_app'))) if (f.endsWith('.js')) js += readFileSync(join(out, '_app', f), 'utf8');
+  const files = r.status === 0 ? readdirSync(join(out, '_app')).join(' ') : '';
   rmSync(out, { recursive: true, force: true });
   return { ok: r.status === 0, js, files, log: `${r.stdout}${r.stderr}` };
 };
