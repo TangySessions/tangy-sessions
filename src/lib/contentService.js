@@ -71,6 +71,11 @@ export const content = {
     return { data: (data || []).map((r) => r.events).sort((a, b) => b.event_date.localeCompare(a.event_date)), error };
   },
 
+  listPartners: async () => {
+    if (!isSupabaseConfigured) return offline;
+    const { data, error } = await supabase.from('public_partners').select('kind, slug, name, tagline, city, capacity, avatar_url').order('name').limit(200);
+    return { data: data ? await withResolvedMedia(data, ['avatar_url']) : data, error };
+  },
   // A sponsor's or venue's public page (public_partners, 0047): listed only
   // when the partner opted in and Tangy approved the partnership.
   getPartner: async (kind, slug) => {

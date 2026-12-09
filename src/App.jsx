@@ -50,6 +50,7 @@ const GalleryPage = lazy(() => import('./pages/content/GalleryPage').then((m) =>
 const GalleryAlbumPage = lazy(() => import('./pages/content/GalleryPage').then((m) => ({ default: m.GalleryAlbumPage })));
 const ArtistPage = lazy(() => import('./pages/content/ArtistPage').then((m) => ({ default: m.ArtistPage })));
 const PartnerPage = lazy(() => import('./pages/content/PartnerPage').then((m) => ({ default: m.PartnerPage })));
+const PartnersPage = lazy(() => import('./pages/content/PartnersPage').then((m) => ({ default: m.PartnersPage })));
 const FaqPage = lazy(() => import('./pages/content/FaqPage').then((m) => ({ default: m.FaqPage })));
 const ArtistsIndexPage = lazy(() => import('./pages/content/ArtistsIndexPage').then((m) => ({ default: m.ArtistsIndexPage })));
 const TermsPage = lazy(() => import('./pages/content/LegalPage').then((m) => ({ default: m.TermsPage })));
@@ -411,6 +412,7 @@ export default function App() {
                 <Route path="/gallery/archive" element={<GalleryArchivePage />} />
                 <Route path="/gallery/:album" element={<GalleryAlbumPage />} />
                 <Route path="/artists/:slug" element={<ArtistPage />} />
+                <Route path="/partners" element={<PartnersPage />} />
                 <Route path="/partners/:kind/:slug" element={<PartnerPage />} />
                 <Route path="/faq" element={<FaqPage />} />
                 <Route path="/artists" element={<ArtistsIndexPage />} />

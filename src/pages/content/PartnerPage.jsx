@@ -7,7 +7,7 @@ import { usePageMeta } from '../../hooks/usePageMeta';
 import { ContentLoading, ContentError } from '../../components/ui/ContentStates';
 import { NotFoundPage } from './NotFoundPage';
 
-const KINDS = { sponsor: { label: 'Tangy partner', back: { to: '/collaborate', label: 'Partner with Tangy' } }, venue: { label: 'Tangy venue', back: { to: '/collaborate', label: 'Host a session' } } };
+const KINDS = { sponsor: { label: 'Tangy partner', back: { to: '/partners', label: 'All partners & venues' } }, venue: { label: 'Tangy venue', back: { to: '/partners', label: 'All partners & venues' } } };
 const href = (v) => (/^https:\/\//.test(v || '') ? v : null);
 
 // /partners/:kind/:slug — a sponsor's or venue host's public page. Only what

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { HOME_CHAPTERS } from '../../data/homeChapters';
 
-const EXPLORE = [['Sessions', '/sessions'], ['Artists', '/artists'], ['Tangy TV', '/tv'], ['Diary', '/diary'], ['Gallery', '/gallery'], ['FAQ', '/faq'], ['Contact', '/contact']];
+const EXPLORE = [['Sessions', '/sessions'], ['Artists', '/artists'], ['Tangy TV', '/tv'], ['Diary', '/diary'], ['Gallery', '/gallery'], ['Partners & Venues', '/partners'], ['FAQ', '/faq'], ['Contact', '/contact']];
 const POLICIES = [['Terms', '/terms'], ['Privacy', '/privacy'], ['Refund policy', '/refund-policy']];
 
 // Back cover: umber, the masthead once more, an index of the chapters and a

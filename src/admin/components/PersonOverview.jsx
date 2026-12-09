@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
 import { useAsync } from '../hooks';
 import { Panel, Badge, Button, KeyValue, fmt } from '../ui';
+import { PersonNotes } from './PersonNotes';
 
 // A person's whole relationship with Tangy on one screen: bookings, spend,
 // attendance, applications, partnerships, their role profile and saved
@@ -83,6 +84,8 @@ export const PersonOverview = ({ profile }) => {
           </div>
         )}
       </Panel>
+
+      <PersonNotes subjectId={id} />
 
       {!d.bookings.denied && d.bookings.rows.length > 0 && (
         <Panel title="Recent bookings" flush>

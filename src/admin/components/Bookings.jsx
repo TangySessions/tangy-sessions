@@ -10,6 +10,7 @@ import { adminApi, orIlike, friendlyError } from '../api';
 import { useServerTable, useDebounced, useAsync } from '../hooks';
 import { P, TICKET_TIERS } from '../rbac';
 import { auditLabel, auditSummary } from '../auditLabels';
+import { downloadCsv } from '../csv';
 import {
   Panel, Toolbar, SearchInput, FilterSelect, DataTable, Pagination, Badge, Drawer, KeyValue, Button, ConfirmDialog,
   Modal, Field, Input, Select, Textarea, Icon, fmt, useToast,
@@ -355,6 +356,11 @@ export const BookingsTable = ({ eventId, initialStatus = '', initialEmail = '', 
   const navigate = useNavigate();
   const [comp, setComp] = useState(compOpen);
   const scopedEvent = eventId || event;
+  const toast = useToast();
+  const [selected, setSelected] = useState(() => new Map());
+  const [progress, setProgress] = useState(null);
+  const [confirmResend, setConfirmResend] = useState(false);
+  useEffect(() => { setSelected(new Map()); }, [scopedEvent, status, payment, email, q]);
 
   const table = useServerTable({
     table: 'bookings',
@@ -371,6 +377,40 @@ export const BookingsTable = ({ eventId, initialStatus = '', initialEmail = '', 
       return orIlike(x, ['registration_code', 'attendee_name', 'attendee_email', 'razorpay_order_id', 'razorpay_payment_id'], q);
     },
   });
+
+  // Bulk: export any selection; resend ticket emails (confirmed bookings only,
+  // one call each — the same send as the drawer's "Resend").
+  const rows = table.rows;
+  const selection = {
+    isSelected: (b) => selected.has(b.id),
+    toggle: (b) => setSelected((m) => { const n = new Map(m); if (n.has(b.id)) n.delete(b.id); else n.set(b.id, b); return n; }),
+    allSelected: rows.length > 0 && rows.every((b) => selected.has(b.id)),
+    toggleAll: () => setSelected((m) => {
+      const n = new Map(m);
+      const all = rows.every((b) => n.has(b.id));
+      rows.forEach((b) => (all ? n.delete(b.id) : n.set(b.id, b)));
+      return n;
+    }),
+    label: (b) => b.registration_code,
+  };
+  const picked = [...selected.values()];
+  const resendable = picked.filter((b) => b.status === 'confirmed');
+  const exportSelected = () => downloadCsv('bookings',
+    ['Booking', 'Attendee', 'Email', 'Event', 'Event date', 'Tickets', 'Tier', ...(can(P.PAYMENTS) ? ['Amount', 'Source'] : []), 'Status', 'Ticket email', 'Booked at'],
+    picked.map((b) => [b.registration_code, b.attendee_name, b.attendee_email, b.events?.name, b.events?.event_date, b.quantity, b.tier, ...(can(P.PAYMENTS) ? [b.amount, b.source] : []), b.status, b.ticket_email_status, b.created_at]));
+  const resendAll = async () => {
+    let failed = 0;
+    for (let i = 0; i < resendable.length; i += 1) {
+      setProgress({ done: i, total: resendable.length });
+      const res = await bookingService.sendTicketEmail(resendable[i].id, { force: true }).catch(() => ({ success: false }));
+      if (!res.success) failed += 1;
+    }
+    setProgress(null);
+    setSelected(new Map());
+    table.reload();
+    const sent = resendable.length - failed;
+    toast(failed ? `${sent} ticket email${sent === 1 ? '' : 's'} sent; ${failed} failed — check each booking.` : `${sent} ticket email${sent === 1 ? '' : 's'} sent`, failed ? 'bad' : 'good');
+  };
 
   const columns = [
     { key: 'code', header: 'Booking', render: (b) => <span className="font-mono text-[12px] text-[#C99A2E]">{b.registration_code}</span> },
@@ -399,9 +439,33 @@ export const BookingsTable = ({ eventId, initialStatus = '', initialEmail = '', 
           <FilterSelect label="Ticket email" value={email} onChange={setEmail} options={EMAIL_FILTERS} />
         </Toolbar>
       </div>
-      <DataTable columns={columns} rows={table.rows} loading={table.loading} error={table.error} onRetry={table.reload}
+      {selected.size > 0 && (
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 border-b border-[#C99A2E]/15 bg-[#C99A2E]/[0.06]" data-bulk-bar>
+          <span className="text-[13px] text-[#EFE2C0] tabular-nums">{selected.size} selected</span>
+          {progress && <span className="font-mono text-[11px] text-[#E7D5A4]/70 tabular-nums">Sending… {progress.done}/{progress.total}</span>}
+          <span className="flex-1" />
+          <Button size="sm" variant="ghost" disabled={!!progress} onClick={() => setSelected(new Map())}>Clear</Button>
+          <Button size="sm" icon="Download" disabled={!!progress} onClick={exportSelected}>Export CSV</Button>
+          {can(P.BOOKINGS_MANAGE) && (
+            <Button size="sm" variant="primary" icon="Mail" disabled={!!progress || resendable.length === 0} onClick={() => setConfirmResend(true)}
+              title={resendable.length === 0 ? 'Only confirmed bookings have tickets to email' : undefined}>
+              Resend tickets{resendable.length !== selected.size ? ` (${resendable.length})` : ''}
+            </Button>
+          )}
+        </div>
+      )}
+      <DataTable selection={selection} columns={columns} rows={table.rows} loading={table.loading} error={table.error} onRetry={table.reload}
         onRowClick={(b) => navigate(`/admin-portal/bookings/${b.id}`)} empty={{ title: 'No bookings found', hint: 'Adjust the filters, or wait for the first sale.', icon: 'Ticket' }} />
       <Pagination {...table} />
+      {confirmResend && (
+        <ConfirmDialog
+          title={`Resend ${resendable.length} ticket email${resendable.length === 1 ? '' : 's'}?`}
+          message={`Each attendee gets their tickets and QR codes again.${resendable.length !== selected.size ? ` ${selected.size - resendable.length} selected booking${selected.size - resendable.length === 1 ? ' is' : 's are'} not confirmed and will be skipped.` : ''}`}
+          confirmLabel="Resend"
+          onConfirm={resendAll}
+          onClose={() => setConfirmResend(false)}
+        />
+      )}
       {comp && <CompBookingModal eventId={eventId} onClose={() => { setComp(false); onCompClose?.(); }} onCreated={(bk) => navigate(`/admin-portal/bookings/${bk.id}`)} />}
     </Panel>
   );

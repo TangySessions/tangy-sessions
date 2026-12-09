@@ -66,6 +66,7 @@ export const SEO_ROUTES = [
   { path: '/volunteer/apply', title: 'Volunteer Application', description: 'Apply to volunteer at Tangy Sessions — no experience needed.' },
 
   { path: '/collaborate', title: 'Collaborate', description: 'Tangy Sessions works with craft vendors, cultural sponsors, heritage venues and independent creatives.' },
+  { path: '/partners', title: 'Partners & Venues', description: 'The sponsors and heritage venues that make Tangy Sessions possible.' },
   { path: '/collaborate/opportunities', title: 'Explore Opportunities', description: 'Ways to work with Tangy Sessions — vendors, sponsors, venues and hosts.' },
   { path: '/apply/vendors', title: 'Vendor Applications', description: 'Food artisans, chai stalls, print presses, craft makers and local producers: be a vendor at Tangy Sessions.' },
   { path: '/apply/sponsors', title: 'Sponsors & Grants', description: 'Support heritage music, analog recording and architectural conservation as a Tangy Sessions sponsor.' },
