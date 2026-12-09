@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams, useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '../../lib/supabaseClient';
 import { notificationService } from '../../services/notificationService';
@@ -216,6 +216,58 @@ export default function ApplicationsPage() {
     },
   });
   const reviewers = useReviewerNames(table.rows);
+  const toast = useToast();
+
+  // Bulk review: pending applications only, one server call each (the same
+  // approve/reject RPCs as the drawer), failures stay selected for a retry.
+  const canReview = can(P.APPLICATIONS_REVIEW);
+  const sendEmails = useSetting('notifications.send_approval_emails', true);
+  const sendEmailsNote = sendEmails ? ' and sends the approval email to those with an account' : '';
+  const [selected, setSelected] = useState(() => new Map());
+  const [bulk, setBulk] = useState(null);
+  const [progress, setProgress] = useState(null);
+  useEffect(() => { setSelected(new Map()); }, [type, status, from, to, q]);
+  const pendingRows = table.rows.filter((r) => r.status === 'pending');
+  const selection = canReview ? {
+    isSelected: (r) => selected.has(r.id),
+    selectable: (r) => r.status === 'pending',
+    toggle: (r) => setSelected((m) => { const n = new Map(m); if (n.has(r.id)) n.delete(r.id); else n.set(r.id, r); return n; }),
+    allSelected: pendingRows.length > 0 && pendingRows.every((r) => selected.has(r.id)),
+    toggleAll: () => setSelected((m) => {
+      const n = new Map(m);
+      const all = pendingRows.every((r) => n.has(r.id));
+      pendingRows.forEach((r) => (all ? n.delete(r.id) : n.set(r.id, r)));
+      return n;
+    }),
+    label: (r) => r.applicant_name,
+  } : undefined;
+
+  const runBulk = async (kind, { notes, reason }) => {
+    const items = [...selected.values()];
+    const failed = new Map();
+    let emailFailures = 0;
+    for (let i = 0; i < items.length; i += 1) {
+      const a = items[i];
+      setProgress({ done: i, total: items.length });
+      try {
+        if (kind === 'approve') await adminApi.approveApplication(a.source_table, a.id, notes);
+        else await adminApi.rejectApplication(a.source_table, a.id, reason);
+      } catch { failed.set(a.id, a); continue; }
+      // Same as approving from the drawer: the email follows a successful approval.
+      if (kind === 'approve' && a.user_id && sendEmails) {
+        const res = await notificationService.sendApprovalEmail(a.source_table, a.id).catch(() => ({ success: false }));
+        if (!res.success) emailFailures += 1;
+      }
+    }
+    setProgress(null);
+    setSelected(failed);
+    table.reload();
+    const ok = items.length - failed.size;
+    const verb = kind === 'approve' ? 'approved' : 'rejected';
+    if (failed.size) toast(`${ok} ${verb}; ${failed.size} could not be ${verb} and ${failed.size === 1 ? 'is' : 'are'} still selected.`, 'bad');
+    else toast(`${ok} application${ok === 1 ? '' : 's'} ${verb}`);
+    if (emailFailures) toast(`${emailFailures} approval email${emailFailures === 1 ? '' : 's'} failed — resend from each application.`, 'bad');
+  };
 
   const columns = [
     { key: 'applicant', header: 'Applicant', render: (r) => (<div className="min-w-0"><div className="text-[#EFE2C0]">{r.applicant_name}</div><div className="text-[12px] text-[#E7D5A4]/60 truncate max-w-[260px]">{r.applicant_email}</div></div>) },
@@ -239,7 +291,18 @@ export default function ApplicationsPage() {
             <Input type="date" aria-label="Submitted to" value={to} onChange={(e) => setParam('to', e.target.value)} className="w-auto" />
           </Toolbar>
         </div>
+        {selected.size > 0 && (
+          <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 border-b border-[#C99A2E]/15 bg-[#C99A2E]/[0.06]" data-bulk-bar>
+            <span className="text-[13px] text-[#EFE2C0] tabular-nums">{selected.size} selected</span>
+            {progress && <span className="font-mono text-[11px] text-[#E7D5A4]/70 tabular-nums">Working… {progress.done}/{progress.total}</span>}
+            <span className="flex-1" />
+            <Button size="sm" variant="ghost" disabled={!!progress} onClick={() => setSelected(new Map())}>Clear</Button>
+            <Button size="sm" variant="danger" icon="CircleX" disabled={!!progress} onClick={() => setBulk('reject')}>Reject</Button>
+            <Button size="sm" variant="success" icon="CircleCheck" disabled={!!progress} onClick={() => setBulk('approve')}>Approve</Button>
+          </div>
+        )}
         <DataTable
+          selection={selection}
           columns={columns}
           rows={table.rows}
           rowKey="id"
@@ -251,6 +314,28 @@ export default function ApplicationsPage() {
         />
         <Pagination {...table} />
       </Panel>
+      {bulk === 'approve' && (
+        <ConfirmDialog
+          title={`Approve ${selected.size} application${selected.size === 1 ? '' : 's'}?`}
+          message={`Each approval activates the applicant's role${sendEmailsNote}. They are processed one by one; any that fail stay selected.`}
+          confirmLabel={`Approve ${selected.size}`}
+          tone="success"
+          fields={[{ name: 'notes', label: 'Internal notes (added to each)', multiline: true, placeholder: 'Optional — visible to admins only' }]}
+          onConfirm={(v) => runBulk('approve', v)}
+          onClose={() => setBulk(null)}
+        />
+      )}
+      {bulk === 'reject' && (
+        <ConfirmDialog
+          title={`Reject ${selected.size} application${selected.size === 1 ? '' : 's'}?`}
+          message="Each application is closed and kept on record. This can't be undone from the console."
+          confirmLabel={`Reject ${selected.size}`}
+          tone="danger"
+          fields={[{ name: 'reason', label: 'Reason (sent with each)', required: true, multiline: true, autoFocus: true }]}
+          onConfirm={(v) => runBulk('reject', v)}
+          onClose={() => setBulk(null)}
+        />
+      )}
     </Page>
   );
 }

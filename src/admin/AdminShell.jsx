@@ -242,7 +242,7 @@ const QUICK_ACTIONS = [
   { label: 'Invite a team member', to: '/admin-portal/users?invite=1', anyOf: [P.USERS_MANAGE, P.STAFF_INVITE], icon: 'UserPlus' },
 ];
 
-const RESULT_ICON = { event: 'CalendarDays', artist: 'Mic', sponsor: 'Handshake', vendor: 'Store', 'venue host': 'Building2', volunteer: 'HeartHandshake', booking: 'Ticket', attendee: 'Users', message: 'MessagesSquare' };
+const RESULT_ICON = { event: 'CalendarDays', artist: 'Mic', sponsor: 'Handshake', vendor: 'Store', 'venue host': 'Building2', volunteer: 'HeartHandshake', booking: 'Ticket', attendee: 'Users', message: 'MessagesSquare', user: 'UserCheck' };
 
 // ⌘K: global, permission-scoped search (admin_search RPC — the database
 // decides what each role may find) plus section jumps and quick actions.

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { downloadCsv } from '../csv';
 import { Link } from 'react-router-dom';
 import { useAdminSession } from '../AdminSession';
 import { adminApi, rpc } from '../api';
@@ -33,6 +34,70 @@ const InlineBar = ({ value, max, label }) => (
     <span className="w-24 text-right tabular-nums text-[12.5px]">{label}</span>
   </div>
 );
+
+const monthLabel = (m, opts = { month: 'short', year: 'numeric' }) => new Date(`${m}T00:00:00`).toLocaleDateString('en-IN', opts);
+
+// Revenue by month: one series, so no legend (the panel title names it).
+// Thin bars with 4px rounded tops on a shared baseline, recessive grid, the
+// peak month labelled directly, and a hover/focus tooltip on every bar. The
+// table below is the accessible view of the same numbers.
+const RevenueChart = ({ rows }) => {
+  const [hover, setHover] = useState(null);
+  const data = [...rows].sort((a, b) => a.month.localeCompare(b.month));
+  const W = 640, H = 220, L = 56, R = 12, T = 18, B = 28;
+  const max = Math.max(1, ...data.map((r) => Number(r.revenue)));
+  const step = 10 ** Math.floor(Math.log10(max));
+  const top = Math.ceil(max / step) * step;
+  const ticks = [0, top / 2, top];
+  const slot = (W - L - R) / Math.max(1, data.length);
+  const bw = Math.max(6, Math.min(28, slot * 0.55));
+  const y = (v) => T + (H - T - B) * (1 - v / top);
+  const peak = data.reduce((p, r) => (Number(r.revenue) > Number(p?.revenue ?? -1) ? r : p), null);
+  const short = (v) => (v >= 1e5 ? `₹${(v / 1e5).toFixed(v >= 1e6 ? 0 : 1)}L` : v >= 1e3 ? `₹${Math.round(v / 1e3)}k` : `₹${v}`);
+  const bar = (x, yTop, w, h) => {
+    const r = Math.min(4, w / 2, h);
+    return `M${x},${yTop + h} V${yTop + r} Q${x},${yTop} ${x + r},${yTop} H${x + w - r} Q${x + w},${yTop} ${x + w},${yTop + r} V${yTop + h} Z`;
+  };
+  const hv = hover != null ? data[hover] : null;
+  return (
+    <div className="relative px-4 pt-3" data-revenue-chart>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={`Revenue by month, ${data.length} months, peak ${peak ? fmt.money(peak.revenue) : '—'}`}>
+        {ticks.map((t) => (
+          <g key={t}>
+            <line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="#E7D5A4" strokeOpacity={t === 0 ? 0.25 : 0.07} />
+            <text x={L - 8} y={y(t) + 4} textAnchor="end" fontSize="10" fill="#E7D5A4" fillOpacity="0.55" fontFamily="ui-monospace, monospace">{short(t)}</text>
+          </g>
+        ))}
+        {data.map((r, i) => {
+          const v = Number(r.revenue);
+          const cx = L + slot * i + slot / 2;
+          const h = Math.max(v > 0 ? 2 : 0, y(0) - y(v));
+          const showLabel = data.length <= 8 || i % Math.ceil(data.length / 8) === 0;
+          return (
+            <g key={r.month}>
+              {h > 0 && <path d={bar(cx - bw / 2, y(0) - h, bw, h)} fill="#C99A2E" fillOpacity={hover == null || hover === i ? 1 : 0.45} />}
+              {showLabel && <text x={cx} y={H - 10} textAnchor="middle" fontSize="10" fill="#E7D5A4" fillOpacity="0.6" fontFamily="ui-monospace, monospace">{monthLabel(r.month, { month: 'short' })}</text>}
+              {peak === r && v > 0 && <text x={cx} y={y(v) - 6} textAnchor="middle" fontSize="10.5" fill="#EFE2C0" fontFamily="ui-monospace, monospace">{short(v)}</text>}
+              {/* Hit target: the whole column, larger than the bar. */}
+              <rect x={L + slot * i} y={T} width={slot} height={H - T - B} fill="transparent" tabIndex={0} aria-label={`${monthLabel(r.month)}: ${fmt.money(v)}`}
+                onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} />
+            </g>
+          );
+        })}
+      </svg>
+      {hv && (
+        <div role="tooltip" className="pointer-events-none absolute top-2 z-10 rounded-md border border-[#C99A2E]/40 bg-[#11100C] px-3 py-2 text-[12px] shadow-lg"
+          style={{ left: `clamp(8px, calc(${((L + slot * hover + slot / 2) / W) * 100}% - 70px), calc(100% - 150px))` }}>
+          <div className="font-mono text-[10.5px] uppercase tracking-wider text-[#E7D5A4]/60">{monthLabel(hv.month)}</div>
+          <div className="text-[#EFE2C0] tabular-nums">{fmt.money(hv.revenue)}</div>
+          <div className="text-[#E7D5A4]/70 tabular-nums">{fmt.num(hv.bookings)} bookings · {fmt.num(hv.tickets)} tickets</div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const CsvButton = ({ onClick, disabled }) => <Button size="sm" variant="ghost" icon="Download" onClick={onClick} disabled={disabled}>CSV</Button>;
 
 const Th = ({ children, right }) => <th className={`px-4 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[#E7D5A4]/60 whitespace-nowrap ${right ? 'text-right' : 'text-left'}`}>{children}</th>;
 const Td = ({ children, right, className = '' }) => <td className={`px-4 py-2.5 ${right ? 'text-right tabular-nums' : ''} ${className}`}>{children}</td>;
@@ -77,7 +142,9 @@ export default function ReportsPage() {
         <StatTile label="Attendance" value={totals.sold ? fmt.pct((100 * totals.checkedIn) / totals.sold) : '—'} sub={`${fmt.num(totals.checkedIn)} checked in of ${fmt.num(totals.sold)} sold`} />
       </Grid>
 
-      <Panel title="Event performance" flush>
+      <Panel title="Event performance" flush actions={<CsvButton disabled={!ev.length} onClick={() => downloadCsv('event-performance',
+        ['Event', 'Date', 'Status', 'Tickets sold', 'Complimentary', 'Capacity', 'Sell-through %', ...(can(P.PAYMENTS) ? ['Revenue'] : []), 'Check-in %', 'Pending', 'Cancelled', 'Refunded'],
+        ev.map((e) => [e.name, e.event_date, e.status, e.tickets_sold, e.complimentary, e.capacity, e.sell_through, ...(can(P.PAYMENTS) ? [e.revenue] : []), e.check_in_rate ?? '', e.bookings_pending, e.bookings_cancelled, e.bookings_refunded]))} />}>
         <AsyncBlock loading={events.loading} error={events.error} onRetry={events.reload} empty={ev.length === 0} emptyProps={{ title: 'No published events in this period', icon: 'BarChart3' }}>
           <div className="overflow-x-auto">
             <table className="w-full text-[13px]">
@@ -104,8 +171,10 @@ export default function ReportsPage() {
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         {can(P.PAYMENTS) && (
-          <Panel title="Revenue by month" subtitle="Confirmed bookings by booking date" flush>
+          <Panel title="Revenue by month" subtitle="Confirmed bookings by booking date" flush actions={<CsvButton disabled={!(revenue.data || []).length} onClick={() => downloadCsv('revenue-by-month',
+            ['Month', 'Revenue', 'Bookings', 'Tickets', 'Refunded'], (revenue.data || []).map((r) => [r.month.slice(0, 7), r.revenue, r.bookings, r.tickets, r.refunded]))} />}>
             <AsyncBlock loading={revenue.loading} error={revenue.error} onRetry={revenue.reload} empty={(revenue.data || []).length === 0} emptyProps={{ title: 'No bookings in this period', icon: 'BarChart3' }}>
+              {(revenue.data || []).length > 1 && <RevenueChart rows={revenue.data} />}
               <div className="overflow-x-auto">
                 <table className="w-full text-[13px]">
                   <thead><tr className="border-b border-[#C99A2E]/20"><Th>Month</Th><Th>Revenue</Th><Th right>Bookings</Th><Th right>Tickets</Th><Th right>Refunded</Th></tr></thead>
@@ -124,7 +193,8 @@ export default function ReportsPage() {
           </Panel>
         )}
         {can(P.APPLICATIONS_VIEW) && (
-          <Panel title="Applications" subtitle="By submission date" flush actions={<Button size="sm" variant="ghost" to="/admin-portal/applications">Open</Button>}>
+          <Panel title="Applications" subtitle="By submission date" flush actions={<><CsvButton disabled={!(apps.data || []).length} onClick={() => downloadCsv('applications',
+            ['Type', 'Pending', 'Approved', 'Rejected', 'Avg. review hours'], (apps.data || []).map((a) => [a.type, a.pending, a.approved, a.rejected, a.avg_review_hours ?? '']))} /><Button size="sm" variant="ghost" to="/admin-portal/applications">Open</Button></>}>
             <AsyncBlock loading={apps.loading} error={apps.error} onRetry={apps.reload} empty={(apps.data || []).length === 0} emptyProps={{ title: 'No applications in this period', icon: 'Inbox' }}>
               <div className="overflow-x-auto">
                 <table className="w-full text-[13px]">
@@ -144,7 +214,8 @@ export default function ReportsPage() {
         )}
       </div>
 
-      <Panel title="Staff & team activity" subtitle="Check-ins in the period; tasks and assignments all-time" flush>
+      <Panel title="Staff & team activity" subtitle="Check-ins in the period; tasks and assignments all-time" flush actions={<CsvButton disabled={!(staff.data || []).length} onClick={() => downloadCsv('team-activity',
+        ['Person', 'Role', 'Events', 'Check-ins', 'Manual check-ins', 'Tasks done', 'Tasks open'], (staff.data || []).map((x) => [x.name, x.role, x.events_assigned, x.checkins, x.manual_checkins, x.tasks_done, x.tasks_open]))} />}>
         <AsyncBlock loading={staff.loading} error={staff.error} onRetry={staff.reload} empty={(staff.data || []).length === 0} emptyProps={{ title: 'No team activity yet', icon: 'UsersRound' }}>
           <div className="overflow-x-auto">
             <table className="w-full text-[13px]">

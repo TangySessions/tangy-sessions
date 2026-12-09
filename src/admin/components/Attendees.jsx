@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { downloadCsv } from '../csv';
 import { useAdminSession } from '../AdminSession';
 import { adminApi, list, orIlike } from '../api';
 import { useServerTable, useDebounced, useAsync } from '../hooks';
@@ -43,7 +44,6 @@ function applyFilters(query, { eventId, tier, checkin, bookingStatus, q }) {
   return orIlike(x, ['guest_name', 'attendee_name', 'registration_code', 'ticket_number'], q);
 }
 
-const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
 
 export const AttendeesTable = ({ eventId: fixedEventId, initialEventId = '', initialSearch = '' }) => {
   const { can } = useAdminSession();
@@ -74,13 +74,8 @@ export const AttendeesTable = ({ eventId: fixedEventId, initialEventId = '', ini
       // One row per attendee (a 5-person booking is 5 rows), never one per booking.
       const lines = rows.map((r) => [r.registration_code, r.attendee_name, r.guest_name || '', r.attendee_email, r.attendee_phone, r.ticket_number, TIER_NAME[r.tier] || r.tier, r.event_name, r.event_date,
         r.booking_status, r.payment_status || '', r.ticket_status === 'checked_in' ? 'Checked in' : r.ticket_status === 'cancelled' ? 'Cancelled' : 'Pending',
-        r.checked_in_at, r.checked_in_by_name || '', r.checkin_method, r.party_size, r.party_checked_in].map(csvCell).join(','));
-      const blob = new Blob([[header.map(csvCell).join(','), ...lines].join('\n')], { type: 'text/csv' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `tangy-attendees-${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(a.href);
+        r.checked_in_at, r.checked_in_by_name || '', r.checkin_method, r.party_size, r.party_checked_in]);
+      downloadCsv('attendees', header, lines);
     } catch (err) {
       toast(err.message, 'bad');
     }
