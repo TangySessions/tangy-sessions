@@ -183,6 +183,21 @@ Redeploy `razorpay-create-order` and `send-ticket-email` after 0023/0024 (they s
 
 Then deploy the Edge Functions and secrets in [section 7](#7-notification-emails-and-scheduled-jobs-0020). Rollbacks run by hand in **reverse** order (`0045` → `0044` → `0043` → `0042` → `0041` → `0040` → `0039` → `0038` → `0037` → `0036` → `0035` → `0034` → `0033` → `0032` → `0031` → `0030` → `0029` → `0028` → `0027` → `0026` → `0025` → `0024` → `0023` → `0022` → `0021` → `0020` → `0019` → …), each only after the one above it.
 
+### 0046 → 0049 (profiles, partner pages, admin search, team notes)
+
+**Production status (2026-12-10):** applied to production by hand in the SQL editor (reported by the project owner), in this order, each after its read-only preflight passed and confirmed by its post-check:
+
+| Order | Preflight (must end `SAFE TO APPLY`) | Migration | Post-check (must end `APPLIED CORRECTLY`) |
+|---|---|---|---|
+| 1 | `preflight/0046_public_media_and_saved_artists_preflight.sql` | `migrations/0046_public_media_and_saved_artists.sql` | `preflight/0046_public_media_and_saved_artists_postcheck.sql` |
+| 2 | `preflight/0047_partner_profiles_preflight.sql` | `migrations/0047_partner_profiles.sql` | `preflight/0047_partner_profiles_postcheck.sql` |
+| 3 | `preflight/0048_admin_search_people_preflight.sql` | `migrations/0048_admin_search_people.sql` | `preflight/0048_admin_search_people_postcheck.sql` |
+| 4 | `preflight/0049_person_notes_preflight.sql` | `migrations/0049_person_notes.sql` | `preflight/0049_person_notes_postcheck.sql` |
+
+None of them changes an existing value except 0047, which fills `slug` for existing sponsor and venue rows (bumping their `updated_at`). Every new public surface starts OFF: no media is public until an artist switches it on, and no partner page exists until the partner opts in. The old frontend keeps working on the new schema, so apply these before deploying the code that uses them. Rollbacks run in reverse (`0049` → `0048` → `0047` → `0046`, `rollbacks/*.down.sql`); 0046, 0047 and 0049's rollbacks delete the data those migrations introduced (each file says what).
+
+Rehearsed 2026-12-10 on PostgreSQL 16 from 0045: preflight → apply → post-check for each, full rollback, re-apply, then all 35 test suites. Note: three suites (admin_system, named_group_checkin, operations_platform) create an event dated `current_date`, which counts as past between 18:30 and 24:00 UTC (already the next day in Asia/Kolkata); run the tests with `PGTZ=Asia/Kolkata` to avoid that window.
+
 ### 0019–0033 in detail
 
 **0020 — platform finalization**

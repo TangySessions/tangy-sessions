@@ -10,8 +10,8 @@
 --    contacts, a venue's street address (location) or the sponsorship tier.
 -- 3. sponsorship_tier is set by the team (admin People page); a sponsor can
 --    no longer change their own tier through the self-update policy.
--- 4. partner-avatars: a public bucket; each account writes only its own
---    <uid>/… folder.
+-- 4. partner-avatars: a public bucket for images only (5 MB; no SVG); each
+--    account writes only its own <uid>/… folder.
 
 begin;
 
@@ -137,9 +137,13 @@ revoke execute on function partner_assign_slug() from public, anon, authenticate
 revoke execute on function guard_sponsor_tier() from public, anon, authenticated;
 
 -- 4 ---------------------------------------------------------------------------
-insert into storage.buckets (id, name, public)
-values ('partner-avatars', 'partner-avatars', true)
-on conflict (id) do nothing;
+-- Images only, 5 MB — the same limits 0029 set on artist-avatars. No SVG
+-- (it can carry script) and nothing else, so the bucket is not open hosting.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('partner-avatars', 'partner-avatars', true, 5242880,
+        array['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'])
+on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "partner-avatars: self upload" on storage.objects;
 create policy "partner-avatars: self upload" on storage.objects for insert to authenticated
